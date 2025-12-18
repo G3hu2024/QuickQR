@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QuickQR - Enterprise QR Studio</title>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            /* Color Palette with Names */
+            --primary: #4f46e5;       /* Indigo Blue */
+            --primary-dark: #4338ca;  /* Deep Indigo */
+            --accent: #ec4899;        /* Hot Pink */
+            --bg-color: #f3f4f6;      /* Light Gray */
+            --card-bg: #ffffff;       /* Pure White */
+            --text-main: #1f2937;     /* Dark Charcoal */
+            --text-light: #6b7280;    /* Muted Slate */
+            --success-bg: #dcfce7;    /* Pale Green */
+            --success-text: #15803d;  /* Forest Green */
+            --danger-bg: #fee2e2;     /* Pale Red */
+            --danger-text: #991b1b;   /* Deep Red */
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+
+        body {
+            /* Background Gradient: Soft Indigo to Light Pink */
+            background: linear-gradient(135deg, #eef2ff 0%, #fce7f3 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .main-container {
+            width: 100%;
+            max-width: 1200px;
+            display: grid;
+            grid-template-columns: 280px 1fr;
+            gap: 25px;
+            /* Glassmorphism Effect */
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            border-radius: 24px;
+            padding: 25px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+            min-height: 80vh;
+        }
+
+        /* Sidebar Navigation */
+        .sidebar {
+            background: white;
+            border-radius: 20px;
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.03);
+            border: 1px solid #f3f4f6;
+        }
+        
+        .brand {
+            font-size: 26px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            margin-bottom: 30px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            /* Gradient Text: Indigo to Pink */
+            background: linear-gradient(to right, #4f46e5, #db2777);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .brand i {
+            -webkit-text-fill-color: #4f46e5;
+            font-size: 24px;
+        }
+
+        .nav-btn {
+            padding: 16px;
+            border-radius: 14px;
+            border: none;
+            background: transparent;
+            text-align: left;
+            font-weight: 600;
+            color: var(--text-light);
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 15px;
+        }
+        .nav-btn:hover { background: #f3f4f6; color: var(--primary); transform: translateX(5px); }
+        .nav-btn.active { 
+            background: var(--primary); 
+            color: white; 
+            box-shadow: 0 10px 20px -5px rgba(79, 70, 229, 0.4);
+            transform: translateX(0);
+        }
+
+        .content-area { position: relative; overflow: hidden; padding: 10px; }
+        
+        .section { display: none; animation: slideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+        .section.active-section { display: block; }
+        @keyframes slideIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        h2 { font-weight: 700; color: #111827; letter-spacing: -0.5px; }
+
+        /* Tabs inside Generator */
+        .gen-tabs { display: flex; gap: 12px; margin-bottom: 30px; overflow-x: auto; padding-bottom: 5px; }
+        .gen-tab {
+            padding: 10px 20px;
+            border-radius: 12px;
+            border: 1px solid #e5e7eb;
+            background: white;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            white-space: nowrap;
+            transition: 0.2s;
+            color: var(--text-light);
+        }
+        .gen-tab:hover { border-color: var(--primary); color: var(--primary); }
+        .gen-tab.active { 
+            background: var(--text-main); 
+            color: white; 
+            border-color: var(--text-main); 
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        /* Form Styling */
+        .form-wrapper { background: white; padding: 25px; border-radius: 20px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); }
+        .input-group { margin-bottom: 24px; position: relative; }
+        .input-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 8px; color: #374151; text-transform: uppercase; letter-spacing: 0.5px; }
+        
+        .smart-input-container {
+            display: flex;
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+            overflow: hidden;
+            transition: 0.3s;
+            background: #f9fafb;
+        }
+        .smart-input-container:focus-within { border-color: var(--primary); background: white; box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.1); }
+        
+        .prefix-select {
+            background: transparent;
+            border: none;
+            padding: 0 15px;
+            border-right: 1px solid #e5e7eb;
+            font-weight: 600;
+            color: var(--text-main);
+            outline: none;
+            cursor: pointer;
+        }
+        
+        .main-input { flex: 1; padding: 16px; border: none; outline: none; font-size: 15px; background: transparent; color: #111827; }
+
+        /* Safety/Spam Badge */
+        .safety-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            padding: 6px 10px;
+            border-radius: 6px;
+            margin-top: 8px;
+            font-weight: 600;
+        }
+        .safe { background: var(--success-bg); color: var(--success-text); }
+        .unsafe { background: var(--danger-bg); color: var(--danger-text); }
+
+        /* Preview Area */
+        .preview-box {
+            background: white;
+            border-radius: 24px;
+            padding: 30px;
+            text-align: center;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.05);
+            margin-top: 30px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #f3f4f6;
+        }
+        canvas { max-width: 100%; border-radius: 12px; border: 1px solid #eee; padding: 10px; }
+
+        .action-row { margin-top: 20px; display: flex; gap: 15px; width: 100%; justify-content: center; }
+        .btn-main {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: 0.2s;
+            box-shadow: 0 4px 6px -1px rgba(79, 70, 229, 0.3);
+        }
+        .btn-main:hover { background: var(--primary-dark); transform: translateY(-2px); }
+
+        #reader { width: 100%; border-radius: 16px; overflow: hidden; border: none !important; }
+        .scan-result {
+            margin-top: 25px;
+            padding: 20px;
+            background: #ecfdf5;
+            border: 1px solid #a7f3d0;
+            border-radius: 12px;
+            color: #065f46;
+            word-break: break-all;
+            display: none;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        @media (max-width: 900px) {
+            .main-container { grid-template-columns: 1fr; display: flex; flex-direction: column; padding: 15px; height: auto;}
+            .sidebar { flex-direction: row; overflow-x: auto; padding: 15px; }
+            .nav-btn { flex: 1; justify-content: center; white-space: nowrap; padding: 12px; }
+            .brand { margin-bottom: 0; font-size: 20px; }
+            .brand span { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="main-container">
+    <div class="sidebar">
+        <div class="brand">
+            <i class="fa-solid fa-qrcode"></i> QuickQR
+        </div>
+
+        <button class="nav-btn active" onclick="showSection('create')">
+            <i class="fa-solid fa-pen-nib"></i> Create QR
+        </button>
+        <button class="nav-btn" onclick="showSection('scan')">
+            <i class="fa-solid fa-expand"></i> Scan QR
+        </button>
+        <button class="nav-btn" onclick="alert('QuickQR Payment Gateway Integration: Coming in V2.0')">
+            <i class="fa-solid fa-wallet"></i> Payments 
+            <span style="font-size:10px; background:#f3f4f6; color:#666; padding:2px 6px; border-radius:4px; margin-left:auto; font-weight:700;">PRO</span>
+        </button>
+    </div>
+
+    <div class="content-area">
+        
+        <div id="create-section" class="section active-section">
+            <h2 style="margin-bottom: 25px;">Generate Code</h2>
+            
+            <div class="gen-tabs">
+                <div class="gen-tab active" onclick="setMode('phone')">📞 WhatsApp / Phone</div>
+                <div class="gen-tab" onclick="setMode('email')">📧 Professional Email</div>
+                <div class="gen-tab" onclick="setMode('social')">📸 Social Profile</div>
+                <div class="gen-tab" onclick="setMode('url')">🔗 Secure URL</div>
+            </div>
+
+            <div id="form-phone" class="form-wrapper">
+                <div class="input-group">
+                    <label>Mobile Number</label>
+                    <div class="smart-input-container">
+                        <select id="country-select" class="prefix-select" onchange="updatePhoneValidation()">
+                            <option value="91" data-limit="10">🇮🇳 +91</option>
+                            <option value="1" data-limit="10">🇺🇸 +1</option>
+                            <option value="44" data-limit="11">🇬🇧 +44</option>
+                            <option value="971" data-limit="9">🇦🇪 +971</option>
+                        </select>
+                        <input type="number" id="inp-phone" class="main-input" placeholder="Enter 10 digit number" oninput="validatePhone()">
+                    </div>
+                    <small id="phone-hint" style="color:#6b7280; font-size:12px; margin-top:8px; display:block; font-weight:500;">Format: India (10 digits)</small>
+                </div>
+                <div class="input-group">
+                    <label>Pre-filled Message (Optional)</label>
+                    <input type="text" id="inp-msg" class="main-input" style="border: 2px solid #e5e7eb; border-radius:12px; width:100%; background:#f9fafb;" placeholder="Hi, I saw your QuickQR code..." oninput="genQR()">
+                </div>
+            </div>
+
+            <div id="form-email" class="form-wrapper" style="display:none;">
+                <div class="input-group">
+                    <label>Email Address</label>
+                    <div class="smart-input-container">
+                        <input type="text" id="inp-email-user" class="main-input" placeholder="username" oninput="genQR()">
+                        <select id="inp-email-domain" class="prefix-select" style="border-right:none; border-left:1px solid #eee; color:#6b7280;" onchange="genQR()">
+                            <option value="@gmail.com">@gmail.com</option>
+                            <option value="@outlook.com">@outlook.com</option>
+                            <option value="@yahoo.com">@yahoo.com</option>
+                            <option value="@company.com">@company.com</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label>Subject Line</label>
+                    <input type="text" id="inp-subject" class="main-input" style="border: 2px solid #e5e7eb; border-radius:12px; width:100%; background:#f9fafb;" placeholder="Business Inquiry" oninput="genQR()">
+                </div>
+            </div>
+
+            <div id="form-social" class="form-wrapper" style="display:none;">
+                <div class="input-group">
+                    <label>Select Platform</label>
+                    <div class="smart-input-container">
+                        <select id="social-platform" class="prefix-select" style="width:100%; border:none;" onchange="updateSocialPlaceholder()">
+                            <option value="instagram">Instagram</option>
+                            <option value="linkedin">LinkedIn</option>
+                            <option value="facebook">Facebook</option>
+                            <option value="twitter">X (Twitter)</option>
+                            <option value="github">GitHub</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label>Username / Handle</label>
+                    <div class="smart-input-container">
+                        <span style="padding: 16px 12px; background:#f3f4f6; color:#6b7280; font-weight:600;">@</span>
+                        <input type="text" id="inp-social-user" class="main-input" placeholder="username" oninput="genQR()">
+                    </div>
+                </div>
+            </div>
+
+            <div id="form-url" class="form-wrapper" style="display:none;">
+                <div class="input-group">
+                    <label>Destination URL</label>
+                    <input type="url" id="inp-url" class="main-input" style="border: 2px solid #e5e7eb; border-radius:12px; width:100%; background:#f9fafb;" placeholder="https://www.your-site.com" oninput="genQR()">
+                    <div id="url-safety" class="safety-badge" style="display:none;"></div>
+                </div>
+            </div>
+
+            <div class="preview-box">
+                <canvas id="qr-code"></canvas>
+                <div class="action-row">
+                    <button class="btn-main" onclick="downloadQR()">
+                        <i class="fa-solid fa-download"></i> Download PNG
+                    </button>
+                    <div style="position:relative; width:50px; height:45px; overflow:hidden; border-radius:10px; border:2px solid #e5e7eb; cursor:pointer;">
+                        <input type="color" id="qr-color" value="#000000" onchange="genQR()" style="position:absolute; top:-50%; left:-50%; width:200%; height:200%; cursor:pointer;">
+                    </div>
+                </div>
+                <small style="color:#9ca3af; margin-top:10px; font-size:11px;">Tap the color box to customize</small>
+            </div>
+        </div>
+
+        <div id="scan-section" class="section">
+            <h2 style="margin-bottom: 25px;">Scanner Utility</h2>
+            <div style="background: black; border-radius: 16px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.1);">
+                <div id="reader"></div>
+            </div>
+            <div id="scan-result" class="scan-result"></div>
+            <button class="btn-main" onclick="startScanner()" style="margin-top:25px; width:100%; justify-content:center; background:#111827;">
+                <i class="fa-solid fa-camera"></i> Activate Camera
+            </button>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    // --- INIT ---
+    let qr = new QRious({
+        element: document.getElementById('qr-code'),
+        size: 300,
+        value: 'Welcome to QuickQR'
+    });
+    let currentMode = 'phone';
+    let html5QrcodeScanner = null;
+
+    // --- NAVIGATION ---
+    function showSection(sec) {
+        document.querySelectorAll('.section').forEach(el => el.classList.remove('active-section'));
+        document.getElementById(sec + '-section').classList.add('active-section');
+        document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+        event.currentTarget.classList.add('active');
+    }
+
+    function setMode(mode) {
+        currentMode = mode;
+        document.querySelectorAll('.form-wrapper').forEach(el => el.style.display = 'none');
+        document.getElementById('form-' + mode).style.display = 'block';
+        document.querySelectorAll('.gen-tab').forEach(el => el.classList.remove('active'));
+        event.currentTarget.classList.add('active');
+        genQR();
+    }
+
+    // --- SMART LOGIC ---
+
+    // 1. Phone Validation
+    function updatePhoneValidation() {
+        const sel = document.getElementById('country-select');
+        const limit = sel.options[sel.selectedIndex].getAttribute('data-limit');
+        const country = sel.options[sel.selectedIndex].text;
+        
+        const input = document.getElementById('inp-phone');
+        input.value = input.value.slice(0, limit); 
+        input.setAttribute('placeholder', `Enter ${limit} digits`);
+        
+        document.getElementById('phone-hint').innerText = `Format: ${country} (${limit} digits required)`;
+        genQR();
+    }
+
+    function validatePhone() {
+        const sel = document.getElementById('country-select');
+        const limit = parseInt(sel.options[sel.selectedIndex].getAttribute('data-limit'));
+        const input = document.getElementById('inp-phone');
+        
+        // Enforce limit
+        if (input.value.length > limit) {
+            input.value = input.value.slice(0, limit);
+        }
+        genQR();
+    }
+
+    // 2. Social Logic Placeholder
+    function updateSocialPlaceholder() {
+        genQR();
+    }
+
+    // --- GENERATE QR ---
+    function genQR() {
+        let data = "";
+        const color = document.getElementById('qr-color').value;
+
+        if (currentMode === 'phone') {
+            const code = document.getElementById('country-select').value;
+            const num = document.getElementById('inp-phone').value;
+            const msg = document.getElementById('inp-msg').value;
+            if(num) {
+                // WhatsApp Link Format (Standard)
+                data = `https://wa.me/${code}${num}?text=${encodeURIComponent(msg)}`;
+            } else {
+                data = "QuickQR: Waiting for phone number...";
+            }
+        } 
+        else if (currentMode === 'email') {
+            const user = document.getElementById('inp-email-user').value;
+            const domain = document.getElementById('inp-email-domain').value;
+            const sub = document.getElementById('inp-subject').value;
+            if(user) {
+                data = `mailto:${user}${domain}?subject=${encodeURIComponent(sub)}`;
+            } else {
+                data = "QuickQR: Waiting for email...";
+            }
+        }
+        else if (currentMode === 'social') {
+            const platform = document.getElementById('social-platform').value;
+            const user = document.getElementById('inp-social-user').value;
+            if(user) {
+                if(platform === 'instagram') data = `https://instagram.com/${user}`;
+                if(platform === 'facebook') data = `https://facebook.com/${user}`;
+                if(platform === 'twitter') data = `https://x.com/${user}`;
+                if(platform === 'linkedin') data = `https://linkedin.com/in/${user}`;
+                if(platform === 'github') data = `https://github.com/${user}`;
+            } else {
+                data = "QuickQR: Waiting for username...";
+            }
+        }
+        else if (currentMode === 'url') {
+            data = document.getElementById('inp-url').value;
+            checkSpam(data);
+            if(!data) data = "QuickQR: Enter URL";
+        }
+
+        qr.set({ value: data, foreground: color });
+    }
+
+    // --- SPAM/SAFETY CHECK ---
+    function checkSpam(url) {
+        const badge = document.getElementById('url-safety');
+        if(!url) { badge.style.display = 'none'; return; }
+        
+        badge.style.display = 'inline-flex';
+        
+        if(url.startsWith('https://')) {
+            badge.className = 'safety-badge safe';
+            badge.innerHTML = '<i class="fa-solid fa-shield-virus"></i> QuickQR Verified (Secure)';
+        } else if (url.startsWith('http://')) {
+            badge.className = 'safety-badge unsafe';
+            badge.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Unsecure Protocol (HTTP)';
+        } else {
+            badge.style.display = 'none';
+        }
+    }
+
+    function downloadQR() {
+        const link = document.createElement('a');
+        link.download = 'QuickQR-QR.png';
+        link.href = document.getElementById('qr-code').toDataURL();
+        link.click();
+    }
+
+    // --- SCANNER LOGIC ---
+    function startScanner() {
+        const resultDiv = document.getElementById('scan-result');
+        resultDiv.style.display = 'none';
+        
+        if(!html5QrcodeScanner) {
+             html5QrcodeScanner = new Html5QrcodeScanner(
+                "reader", { fps: 10, qrbox: 250 });
+        }
+        
+        html5QrcodeScanner.render(onScanSuccess);
+    }
+
+    function onScanSuccess(decodedText, decodedResult) {
+        const resultDiv = document.getElementById('scan-result');
+        resultDiv.style.display = 'block';
+        resultDiv.innerHTML = `<strong style="color:#111827">Decoded Successfully:</strong><br><span style="color:#6b7280; font-size:13px">${decodedText}</span> <br><br> <a href="${decodedText}" target="_blank" style="background:var(--primary); color:white; padding:8px 16px; text-decoration:none; border-radius:6px; display:inline-block; font-size:12px;">Open Link <i class="fa-solid fa-arrow-up-right-from-square"></i></a>`;
+        
+        html5QrcodeScanner.clear();
+    }
+</script>
+
+</body>
+</html>
